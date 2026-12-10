@@ -1,0 +1,49 @@
+on early-init
+    # Match stock vendor/build.prop: this device uses the TrustZone Gatekeeper.
+    setprop vendor.gatekeeper.disable_spu true
+    chmod 0755 /vendor/bin/qseecomd
+    chmod 0755 /vendor/bin/hw/android.hardware.keymaster@4.1-service-qti
+    chmod 0755 /vendor/bin/hw/android.hardware.security.keymint-service-qti
+    chmod 0755 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service-qti
+
+on early-boot
+    start vendor.qseecomd
+    start vendor.keymaster-4-1
+    start vendor.keymint-qti
+
+service vendor.qseecomd /vendor/bin/qseecomd
+    disabled
+    setenv LD_LIBRARY_PATH /vendor/lib64
+    socket notify-topology stream 660 system drmrpc
+    class core
+    user root
+    group root drmrpc
+    seclabel u:r:recovery:s0
+
+service vendor.keymaster-4-1 /vendor/bin/hw/android.hardware.keymaster@4.1-service-qti
+    disabled
+    setenv LD_LIBRARY_PATH /vendor/lib64
+    class early_hal
+    user root
+    group root drmrpc
+    interface android.hardware.keymaster@4.0::IKeymasterDevice default
+    interface android.hardware.keymaster@4.1::IKeymasterDevice default
+    seclabel u:r:recovery:s0
+
+service vendor.keymint-qti /vendor/bin/hw/android.hardware.security.keymint-service-qti
+    disabled
+    setenv LD_LIBRARY_PATH /vendor/lib64
+    class early_hal
+    user root
+    group root drmrpc
+    seclabel u:r:recovery:s0
+
+service gatekeeper-1-0 /vendor/bin/hw/android.hardware.gatekeeper@1.0-service-qti
+    disabled
+    setenv LD_LIBRARY_PATH /vendor/lib64
+    class early_hal
+    user root
+    group root
+    interface android.hardware.gatekeeper@1.0::IGatekeeper default
+    seclabel u:r:recovery:s0
+

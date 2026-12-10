@@ -1,0 +1,35 @@
+import /init.recovery.platform.rc
+import /init.recovery.svc.rc
+
+on early-init
+    mkdir /vendor/firmware_mnt 0755 root root
+    symlink /vendor/firmware_mnt /firmware
+    symlink /mnt/vendor/persist /persist
+
+    write /dev/kmsg "PD2196: recovery early-init reached"
+
+on init
+    # FBE provisioning keys must be shared by init and recovery before DE setup.
+    install_keyring
+    mkdir /sys/fs/pstore 0755 root root
+    mount pstore pstore /sys/fs/pstore
+    write /dev/kmsg "PD2196: recovery init reached"
+
+on fs
+    # The supplied stock fstab identifies this UFS controller. Using the concrete
+    # path also works if a bootloader omits ro.boot.bootdevice in recovery mode.
+    wait /dev/block/platform/soc/1d84000.ufshc 5
+    symlink /dev/block/platform/soc/1d84000.ufshc /dev/block/bootdevice
+    # Stock recovery mounts secure storage before qseecomd and the key HALs.
+    # Use its existing contents without recreating or changing persistent keys.
+    mkdir /mnt/vendor/persist 0771 root system
+    wait /dev/block/bootdevice/by-name/persist 5
+    mount ext4 /dev/block/bootdevice/by-name/persist /mnt/vendor/persist nosuid nodev
+    wait /dev/block/bootdevice/by-name/modem 5
+    mount vfat /dev/block/bootdevice/by-name/modem /vendor/firmware_mnt ro
+    wait /vendor/firmware_mnt/image/vivokeymaster.mbn 5
+    write /dev/kmsg "PD2196: recovery fs reached"
+
+on boot
+    write /sys/class/backlight/panel0-backlight/brightness 200
+    write /dev/kmsg "PD2196: recovery boot action reached"

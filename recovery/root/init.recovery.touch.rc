@@ -1,0 +1,2 @@
+# The stock vivo_ts driver and firmware are included for initial hardware probing.
+# Stock vts_app_recovery userspace update services are not enabled in this build.
